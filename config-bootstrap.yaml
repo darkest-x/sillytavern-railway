@@ -1,0 +1,12 @@
+# SillyTavern 寮曞閰嶇疆锛圧ailway 鐗堬級
+# 棣栧惎澶嶅埗涓?/data/config.yaml锛孲T 瑙勮寖鍖栬ˉ鍏ㄥ悗鍥炲啓锛涗箣鍚庢瘡娆″惎鍔ㄧ敱 entrypoint.sh 鐢ㄧ幆澧冨彉閲忚鐩?listen: true
+port: 8000
+whitelistMode: false
+basicAuthMode: true
+basicAuthUser:
+  username: "lsp"
+  password: ""19861215""
+dataRoot: ./data
+enableUserAccounts: false
+enableDiscreetLogin: false
+autorun: false
