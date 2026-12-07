@@ -5,7 +5,7 @@ whitelistMode: false
 basicAuthMode: true
 basicAuthUser:
   username: "lsp"
-  password: ""19861215""
+  password: "19861215"
 dataRoot: ./data
 enableUserAccounts: false
 enableDiscreetLogin: false
