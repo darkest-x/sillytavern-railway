@@ -21,6 +21,6 @@ fi
 [ -n "$ST_WHITELIST_MODE" ] && sed -i "s/^whitelistMode:.*/whitelistMode: $ST_WHITELIST_MODE/" "$CFG"
 [ -n "$ST_BASIC_AUTH_MODE" ] && sed -i "s/^basicAuthMode:.*/basicAuthMode: $ST_BASIC_AUTH_MODE/" "$CFG"
 [ -n "$ST_BASIC_AUTH_USER" ] && sed -i "s/^  username:.*/  username: \"$ST_BASIC_AUTH_USER\"/" "$CFG"
-[ -n "$ST_BASIC_AUTH_PASSWORD\" ] && sed -i "s/^  password:.*/  password: \"$ST_BASIC_AUTH_PASSWORD\"/" "$CGF"
+[ -n "$ST_BASIC_AUTH_PASSWORD" ] && sed -i "s/^  password:.*/  password: \"$ST_BASIC_AUTH_PASSWORD\"/" "$CFG"
 
 exec node server.js --listen --configPath "$CFG" --port 8000
