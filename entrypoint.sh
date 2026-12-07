@@ -16,4 +16,9 @@ if [ -n "$BACKUP_URL" ] && [ ! -d /home/node/app/data/default-user ]; then
       tar -xzf /tmp/backup.tgz -C /home/node/app/data && echo "RESTORE OK" || echo "RESTORE FAILED"
   fi
 fi
+# ST-WebDAV 需要服务端插件开关（每次启动强制 true，防止被规范化回写改掉）
+grep -q '^enableServerPlugins:' "$CFG" && \
+  sed -i 's/^enableServerPlugins:.*/enableServerPlugins: true/' "$CFG" || \
+  printf 'enableServerPlugins: true\n' >> "$CFG"
+
 exec node server.js --listen --configPath "$CFG" --port 8000
