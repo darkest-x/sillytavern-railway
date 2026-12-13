@@ -25,6 +25,18 @@ done
 
 free_kb() { df -k "$DATA" 2>/dev/null | awk 'NR==2{print $4+0}'; }
 
+# --- 0b) regenerable caches -> 1GB ephemeral container disk (free, wiped on redeploy = by design) ---
+EPH=/opt/st-eph
+mkdir -p "$EPH"
+for d in _cache _webpack tmp; do
+  DST="$DATA/$d"; mkdir -p "$EPH/$d"
+  if [ -L "$DST" ]; then continue; fi
+  if [ -d "$DST" ]; then cp -a "$DST/." "$EPH/$d/" 2>/dev/null || true; rm -rf "$DST"; fi
+  ln -sfn "$EPH/$d" "$DST"
+  echo "EPHEMERAL $d -> $EPH/$d"
+done
+echo "== EPH =="; df -h /tmp 2>/dev/null | tail -1 || true; df -h / 2>/dev/null | tail -1 || true; du -sh "$EPH" 2>/dev/null || true
+
 echo "== DISK before =="; df -h "$DATA" 2>&1 | tail -2 || true
 
 # --- 1) reclaim space: only regenerable data, never user chats/cards ---
