@@ -4,6 +4,25 @@ DATA=/home/node/app/data
 mkdir -p "$DATA"
 cd /home/node/app
 
+# --- 0) offload fat third-party extensions to the image copy (frees the volume) ---
+# image ships them in /opt/st-ext; volume keeps only per-user data. Idempotent, runs every boot.
+EXTROOT="$DATA/default-user/extensions"
+mkdir -p "$EXTROOT"
+for n in LittleWhiteBox ST-Prompt-Template JS-Slash-Runner; do
+  SRC="/opt/st-ext/$n"; DST="$EXTROOT/$n"
+  [ -f "$SRC/manifest.json" ] || { echo "OFFLOAD skip $n (no image copy)"; continue; }
+  if [ -L "$DST" ]; then
+    echo "OFFLOAD $n already linked -> $(readlink "$DST")"
+    continue
+  fi
+  if [ -d "$DST" ]; then
+    echo "OFFLOAD $n: was $(du -sh "$DST" 2>/dev/null | awk '{print $1}') on volume, switching to image copy"
+    rm -rf "$DST"
+  fi
+  ln -sfn "$SRC" "$DST"
+  echo "OFFLOAD $n -> $SRC"
+done
+
 free_kb() { df -k "$DATA" 2>/dev/null | awk 'NR==2{print $4+0}'; }
 
 echo "== DISK before =="; df -h "$DATA" 2>&1 | tail -2 || true
