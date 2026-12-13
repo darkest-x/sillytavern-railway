@@ -25,11 +25,14 @@ if [ "$F" -lt 51200 ]; then
   if [ -d "$B" ]; then
     ls -1t "$B"/*.zip 2>/dev/null | tail -n +2 | while read -r f; do rm -f "$f"; echo "rm $f"; done || true
   fi
+  # extension git metadata is re-creatable and useless for serving
+  find "$DATA/default-user/extensions" -maxdepth 3 -type d -name .git -prune -exec rm -rf {} + 2>/dev/null || true
 fi
 
 echo "== DISK after purge =="; df -h "$DATA" 2>&1 | tail -1 || true
 echo "== top dirs =="; du -sh "$DATA"/* 2>/dev/null | sort -h | tail -8 || true
 echo "== default-user =="; du -sh "$DATA/default-user"/* 2>/dev/null | sort -h | tail -12 || true
+echo "== extensions =="; du -sh "$DATA/default-user/extensions"/* 2>/dev/null | sort -h | tail -15 || true
 
 # --- 2) full restore from tarball (only when user dir is missing) ---
 if [ -n "$BACKUP_URL" ] && [ ! -d "$DATA/default-user" ]; then
