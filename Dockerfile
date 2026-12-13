@@ -1,5 +1,6 @@
 FROM ghcr.io/sillytavern/sillytavern:latest
 COPY config-bootstrap.yaml /opt/st-bootstrap.yaml
+COPY s3sync.js /opt/s3sync.js
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 # Railway container lacks /.dockerenv, so ST's is-docker() is false -> runtime webpack compile OOMs in 512MB.
