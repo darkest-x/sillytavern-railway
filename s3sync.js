@@ -84,7 +84,9 @@ async function listAll(prefix, delimiter) {
     const xml = await r.text();
     const re = /<(Key|CommonPrefixes)>(?:\s*<Prefix>)?([^<]+)/g;
     let m;
-    while ((m = re.exec(xml))) out.push({ key: m[2], prefix: m[1] === 'CommonPrefixes' });
+    const xmlDecode = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+    while ((m = re.exec(xml))) out.push({ key: xmlDecode(m[2]), prefix: m[1] === 'CommonPrefixes' });
     const truncated = /<IsTruncated>true<\/IsTruncated>/.test(xml);
     const nt = /<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(xml);
     if (!truncated || !nt) break;
@@ -95,7 +97,10 @@ async function listAll(prefix, delimiter) {
 
 async function getObject(key) {
   const r = await s3('GET', key);
-  if (!r.ok) throw new Error('GET ' + key + ' -> ' + r.status);
+  if (!r.ok) {
+    if (r.status === 404) { console.log('S3SYNC skip missing ' + key); return null; }
+    throw new Error('GET ' + key + ' -> ' + r.status);
+  }
   return Buffer.from(await r.arrayBuffer());
 }
 async function putObject(key, buf, contentType) {
@@ -148,6 +153,7 @@ async function pull() {
     const dst = path.join(ROOT, rel);
     fs.mkdirSync(path.dirname(dst), { recursive: true });
     const buf = await getObject(o.key);
+    if (!buf) continue;
     fs.writeFileSync(dst, buf);
     n++;
   }
