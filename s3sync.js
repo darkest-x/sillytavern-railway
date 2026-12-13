@@ -151,19 +151,15 @@ async function pull() {
     fs.writeFileSync(dst, buf);
     n++;
   }
-  // remote is authoritative on boot: drop local files not present remotely
-  const remote = new Set(objs.filter((o) => !o.prefix && o.key.startsWith(cfg.prefix))
-    .map((o) => o.key.slice(cfg.prefix.length)));
+  // Restore-only: overwrite local copies from S3, never delete local files.
+  // Local disk is the live authority (ST writes there continuously); S3 is the
+  // backup. Deleting local files not yet pushed would lose fresh writes.
   const local = [];
   await walk(ROOT, '', local);
-  for (const f of local) {
-    if (SKIP_FILES.has(path.basename(f.rel))) continue;
-    if (!remote.has(f.rel)) { try { fs.unlinkSync(path.join(ROOT, f.rel)); } catch (e) {} }
-  }
   const state = {};
-  for (const f of local) if (remote.has(f.rel)) state[f.rel] = { size: f.size, mtime: f.mtime };
+  for (const f of local) state[f.rel] = { size: f.size, mtime: f.mtime };
   saveState(state);
-  console.log('S3SYNC pull: restored ' + n + ' objects, remote set ' + remote.size);
+  console.log('S3SYNC pull: restored ' + n + ' objects, local files ' + local.length);
 }
 
 async function push() {
