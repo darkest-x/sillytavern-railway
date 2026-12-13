@@ -20,10 +20,16 @@ if [ "$F" -lt 51200 ]; then
   rm -rf "$DATA/tmp"/* 2>/dev/null || true
   rm -rf "$DATA/_webpack" 2>/dev/null || true
   rm -f "$DATA"/access.log "$DATA"/content.log 2>/dev/null || true
+  # local ST-WebDAV zips: keep newest only (remote WebDAV copy is the real backup)
+  B="$DATA/default-user/backups"
+  if [ -d "$B" ]; then
+    ls -1t "$B"/*.zip 2>/dev/null | tail -n +2 | while read -r f; do rm -f "$f"; echo "rm $f"; done || true
+  fi
 fi
 
 echo "== DISK after purge =="; df -h "$DATA" 2>&1 | tail -1 || true
 echo "== top dirs =="; du -sh "$DATA"/* 2>/dev/null | sort -h | tail -8 || true
+echo "== default-user =="; du -sh "$DATA/default-user"/* 2>/dev/null | sort -h | tail -12 || true
 
 # --- 2) full restore from tarball (only when user dir is missing) ---
 if [ -n "$BACKUP_URL" ] && [ ! -d "$DATA/default-user" ]; then
