@@ -138,4 +138,14 @@ try { fs.writeFileSync(cfg, text); console.log('config bytes=' + Buffer.byteLeng
 catch (e) { console.log('config write FAILED: ' + e.message); }
 NODE
 
+# --- 4) S3/R2 sync: pull restore at boot, then background incremental push ---
+if [ -n "$ST_S3_AK" ] && [ -n "$ST_S3_SK" ] && [ -f /opt/s3sync.js ]; then
+  echo "S3SYNC: pull before start"
+  node /opt/s3sync.js pull || echo "S3SYNC pull FAILED (continuing with local data)"
+  node /opt/s3sync.js daemon >> /opt/st-eph/s3sync.log 2>&1 &
+  echo "S3SYNC daemon started pid=$!"
+else
+  echo "S3SYNC: disabled (missing AK/SK)"
+fi
+
 exec node server.js --listen --configPath "$CFG" --port 8000
