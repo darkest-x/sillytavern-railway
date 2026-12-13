@@ -14,25 +14,50 @@ ls -1t "$DATA"/default-user/backups/settings_*.json 2>/dev/null \
   | tail -n +6 | while read -r f; do rm -f "$f"; done || true
 
 F=$(free_kb); echo "free_kb=$F"
-if [ "$F" -lt 51200 ]; then
-  echo "LOW SPACE: purging caches"
+
+# tier 1 (free < 150MB): regenerable caches + local backup zips beyond newest
+if [ "$F" -lt 153600 ]; then
+  echo "SPACE TIER1: purging caches"
   rm -rf "$DATA/_cache"/* 2>/dev/null || true
   rm -rf "$DATA/tmp"/* 2>/dev/null || true
-  rm -rf "$DATA/_webpack" 2>/dev/null || true
   rm -f "$DATA"/access.log "$DATA"/content.log 2>/dev/null || true
-  # local ST-WebDAV zips: keep newest only (remote WebDAV copy is the real backup)
   B="$DATA/default-user/backups"
   if [ -d "$B" ]; then
     ls -1t "$B"/*.zip 2>/dev/null | tail -n +2 | while read -r f; do rm -f "$f"; echo "rm $f"; done || true
   fi
-  # extension git metadata is re-creatable and useless for serving
+fi
+
+# tier 2 (free < 60MB): frontend bundle cache + extension git metadata (both re-creatable)
+if [ "$F" -lt 61440 ]; then
+  echo "SPACE TIER2: purging webpack cache + extension .git"
+  rm -rf "$DATA/_webpack" 2>/dev/null || true
   find "$DATA/default-user/extensions" -maxdepth 3 -type d -name .git -prune -exec rm -rf {} + 2>/dev/null || true
+  rm -rf "$DATA/_errors"/* 2>/dev/null || true
 fi
 
 echo "== DISK after purge =="; df -h "$DATA" 2>&1 | tail -1 || true
 echo "== top dirs =="; du -sh "$DATA"/* 2>/dev/null | sort -h | tail -8 || true
 echo "== default-user =="; du -sh "$DATA/default-user"/* 2>/dev/null | sort -h | tail -12 || true
 echo "== extensions =="; du -sh "$DATA/default-user/extensions"/* 2>/dev/null | sort -h | tail -15 || true
+
+# --- 1b) diagnostics: what is actually eating the volume ---
+echo "== DIAG caches =="
+for p in "$DATA/_cache" "$DATA/_webpack" "$DATA/tmp" "$DATA/_errors" "$DATA/default-user/backups"; do
+  [ -e "$p" ] && echo "$(du -sh "$p" 2>/dev/null)"
+done
+echo "== DIAG backups files =="
+ls -lhS "$DATA/default-user/backups" 2>/dev/null | head -8 || true
+echo "== DIAG ext manifests =="
+for m in "$DATA"/default-user/extensions/*/manifest.json; do
+  [ -f "$m" ] && { echo "-- $m"; head -c 400 "$m"; echo; }
+done 2>/dev/null || true
+echo "== DIAG ext sizes =="
+for d in "$DATA"/default-user/extensions/*/; do
+  [ -d "$d" ] || continue
+  echo "$(du -sh "$d" 2>/dev/null | awk '{print $1}')  $(basename "$d")  files=$(find "$d" -type f 2>/dev/null | wc -l)"
+done
+echo "== DIAG ext top files =="
+find "$DATA/default-user/extensions" -type f -size +2M -printf '%s\t%p\n' 2>/dev/null | sort -rn | head -12 || true
 
 # --- 2) full restore from tarball (only when user dir is missing) ---
 if [ -n "$BACKUP_URL" ] && [ ! -d "$DATA/default-user" ]; then
